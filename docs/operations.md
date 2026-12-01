@@ -16,7 +16,7 @@ Names (agreed 2026-11-27): code, schema and MCP say organisation and brand every
 | Operation | What it does | Kind | Surfaces | Scope |
 | --- | --- | --- | --- | --- |
 | `create_organisation` | Sign up: creates the organisation, typed as agency or in-house (which sets the words on screen and in MCP and the default stages), and its owner membership | Command | Web | Release 0 |
-| `get_context` | Who am I: agency, role, and the clients I can act on | Read | MCP, Web | Release 0 (thin), full in release 1 |
+| `get_context` | Who am I: agency, role, the clients I can act on, and per client the actions I may take, with the reason and the unblocking step for those I may not (from release 1) | Read | MCP, Web | Release 0 (thin), full in release 1 |
 | `create_brand` | Adds a customer, with timezone and approval policy | Command | MCP, Web | Release 0 (thin), full in release 1 |
 | `update_brand` | Changes name, timezone or approval policy | Command | MCP, Web | Release 1 |
 | `list_brands` | Clients with account health and what is queued | Read | MCP, Web | Release 1 |
@@ -46,14 +46,15 @@ Names (agreed 2026-11-27): code, schema and MCP say organisation and brand every
 
 | Operation | What it does | Kind | Surfaces | Scope |
 | --- | --- | --- | --- | --- |
-| `create_upload_link` | Returns a link to an upload page that sends the file straight to R2 | Command | MCP, Web | Release 0 (images only), full in release 1 |
-| `complete_upload` | Registers the asset and emits asset uploaded | Command | Internal (web) | Release 0 (images only), full in release 1 |
+| `create_upload_link` | Writes an upload slot (brand, actor, exact R2 key, expiry) and returns a link to an upload page that sends the file straight to R2 | Command | MCP, Web | Release 0 (images only), full in release 1 |
+| `complete_upload` | Completes only an existing upload slot; fingerprints the file so the same file becomes the same asset (from release 1), registers the asset and emits asset uploaded | Command | Internal (web) | Release 0 (images only), full in release 1 |
 | `import_from_source` | Copies a file from Drive or Dropbox into R2 as an asset | Command | MCP, Web | Later |
 | `list_assets` | A client's assets with status and per-network validation results | Read | MCP, Web | Release 1 |
 | `get_asset` | One asset with versions, features and transcript | Read | MCP, Web | Release 1 |
 | `search_assets` | Searches a client's library over labels and transcripts | Read | MCP, Web | Release 1 |
 | `get_asset_usage` | The posts that used an asset and how they performed | Read | MCP, Web | Release 4 |
 | `process_asset` | Pipeline steps: validate against network rules, thumbnail, transcribe | Command | Internal (worker) | Release 1 |
+| `sweep_unclaimed_uploads` | Deletes R2 objects whose upload slot was never completed | Command | Internal (worker) | Release 1 |
 | `tier_old_originals` | Moves old originals to cheaper storage, keeping a light preview | Command | Internal (worker) | Later |
 | `copy_asset_to_brand` | Explicit copy of an asset to another client | Command | MCP, Web | Later |
 
@@ -182,10 +183,10 @@ Names (agreed 2026-11-27): code, schema and MCP say organisation and brand every
 | Operation | What it does | Kind | Surfaces | Scope |
 | --- | --- | --- | --- | --- |
 | `create_draft_post` | A post with media, base caption and target accounts, as a draft | Command | MCP, Web | Release 0 |
-| `edit_post` | Changes media, base caption or schedule; resets approval | Command | MCP, Web | Release 1 |
-| `set_publications` | Adds or removes the accounts a post goes to | Command | MCP, Web | Release 1 |
-| `edit_publication` | Caption override, network settings or time override for one account; resets approval | Command | MCP, Web | Release 1 |
-| `preview_post` | Resolved times and per-publication validation before confirming | Read | MCP, Web | Release 1 |
+| `edit_post` | Changes media, base caption or schedule; media or caption changes reset approval, a schedule change notifies the client instead | Command | MCP, Web | Release 1 |
+| `set_publications` | Adds or removes the accounts a post goes to; resets approval | Command | MCP, Web | Release 1 |
+| `edit_publication` | Caption override, network settings or time override for one account; only a caption override resets approval | Command | MCP, Web | Release 1 |
+| `preview_post` | Resolved times and per-publication validation before confirming; runs the same decide step as the save, without writing | Read | MCP, Web | Release 1 |
 | `confirm_post` | A person confirms a draft; it is scheduled or sent for approval | Command | MCP, Web | Release 0 |
 | `cancel_post` | Cancels a whole post or one publication | Command | MCP, Web | Release 1 |
 | `resolve_missed_publication` | Human decision on a missed publication: publish now, reschedule or drop | Command | MCP, Web | Release 1 |
@@ -193,9 +194,12 @@ Names (agreed 2026-11-27): code, schema and MCP say organisation and brand every
 | `get_calendar` | Posts and publications for a client and date range | Read | MCP, Web | Release 1 |
 | `set_posting_schedule` | A client's weekly slots | Command | MCP, Web | Release 1 |
 | `get_publish_log` | Every publish attempt and its outcome, the main support tool | Read | MCP, Web | Release 0 |
-| `publish_publication` | Re-reads the publication, publishes idempotently, records outputs and the event | Command | Internal (Inngest) | Release 0 |
+| `publish_publication` | Re-reads the publication, checks the approved revision is still current, publishes idempotently, records outputs and the event | Command | Internal (Inngest) | Release 0 |
 | `check_publish_status` | Waits for the network to confirm and the URL to become available | Command | Internal (Inngest) | Release 0 |
 | `sweep_overdue` | Re-triggers overdue publications and redelivers stuck events | Command | Internal (worker) | Release 0 |
+| `get_post_changes` | A post's revisions and the difference between any two, such as what changed since the client last saw it | Read | MCP, Web, portal | Release 1 (revisions), release 2 (client view) |
+| `restore_post_revision` | Writes a new revision copied from an older one | Command | MCP, Web | Release 2 |
+| `revalidate_scheduled` | Checks every scheduled publication again when a network's rules change, and warns the team | Command | Internal (worker) | Release 1 |
 | `reflow_queue` | Re-materialises slot times after a removal or schedule change | Command | Internal | Release 1 |
 | `link_publications` | Publish one after another, with a delay and its URL in the caption | Command | MCP, Web | Later |
 | `create_template`, `use_template` | Save a post shape; copy it into a real post | Command | MCP, Web | Later |
@@ -206,7 +210,8 @@ Names (agreed 2026-11-27): code, schema and MCP say organisation and brand every
 | --- | --- | --- | --- | --- |
 | `list_pending_approvals` | What waits on the customer, per client | Read | MCP, Web | Release 1 |
 | `request_approval` | Asks the customer to approve one post, even when the rules would not require it | Command | MCP, Web | Release 1 |
-| `approve_post`, `reject_post` | The customer through a link, or a signed-in member for an in-house team, approves or rejects a specific version of the whole post, with a reason; writes an approval record | Command | Web (portal), WhatsApp | Release 1 |
+| `approve_post`, `reject_post` | The customer through a link, or a signed-in member for an in-house team, approves or rejects a specific revision of the whole post, with a reason; writes an approval record | Command | Web (portal), WhatsApp | Release 1 |
+| `approve_with_changes` | The customer approves on the condition of a small change; the agency's edit goes ahead without another round, and the customer sees the before and after and can object within a window | Command | Web (portal), WhatsApp | Release 2 |
 | `comment_on_post` | Comment or react on a post; agency comments can be internal, never shown to the customer | Command | MCP, Web | Release 1 |
 | `suggest_edit` | Suggests a caption edit, from the team or the customer | Command | MCP, Web, WhatsApp | Release 2 |
 | `accept_suggested_edit` | The author accepts a suggested edit in one click | Command | MCP, Web | Release 2 |

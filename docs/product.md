@@ -45,7 +45,7 @@ Settled with Daniel on 2026-11-24; the research and reasoning are in [Agency wor
 **Content plan (parrilla)**
 
 - A Content Plan belongs to one client and one period, usually a month. It holds the retainer quota per format (for example 12 feed posts, 8 stories, 4 reels), slots on the posting schedule, a brief and a deadline.
-- The customer approves the plan in one pass, which approves every post in it. A post that changes afterwards goes back for approval on its own.
+- The customer approves the plan in one pass, which approves every post in it. A post whose client-visible content changes afterwards goes back for approval on its own.
 - Posts do not need a plan: reactive content and one-offs skip it.
 - An idea is a post in the idea stage, with no separate entity, so a client's ideas backlog is its posts in that stage, labelled like everything else. Planning a month means placing ideas into the plan's slots.
 
@@ -57,10 +57,13 @@ Settled with Daniel on 2026-11-24; the research and reasoning are in [Agency wor
 - Client rules set the minimum, never the maximum: the agency can still request approval on a single post, or on a kind of content through a label.
 - If the rules require approval, a post cannot be scheduled without it.
 - A grace window lets a post still pending at publish time wait a set time instead of failing. Tacit approval (opt-in, off by default) comes later.
+- Approval resets only on changes the client would notice: caption text, media, and which accounts a post goes to (agreed 2026-12-01). Moving a post's time notifies the client instead. Stage, assignee, labels, internal comments and technical network settings never reset it. A typo fix still resets, but re-approval is one tap with the change highlighted; a per-brand option to allow small corrections without re-approval may come later, always logged and shown to the client.
+- A client can approve with changes ("sí, nomás cámbiale el precio"), from release 2. The agency makes the change, the post goes ahead without another round, and the client sees the before and after and can object within a window.
 
 **Approval as a record**
 
-- Every approval keeps a frozen copy of what was approved (caption and asset versions per account), plus who approved, when and through which channel (portal, WhatsApp, or recorded by the team after a call).
+- Every approval points at the post revision that was approved (an append-only snapshot of caption and asset versions per account), plus who approved, when and through which channel (portal, WhatsApp, or recorded by the team after a call).
+- Revisions are written at milestones, not on every save. The client sees what changed since they last saw a post, and each change they asked for is linked to the revision that made it (release 2).
 - Posts that went out without approval are marked with the rule that allowed it.
 - The approval history per client and month can be exported, for the day a customer says "I never approved that".
 

@@ -54,6 +54,10 @@
 - MCP returns these as tool errors with structured details a model can act on. The web shows them in plain Spanish, without jokes (see design/principles-and-voice.md).
 - Commands accept an optional request id. A repeated request id returns the first answer instead of doing the work twice.
 - Edits carry the version they read and fail with `Conflict` if it moved. This also suits TanStack DB's optimistic updates.
+- Commands with a preview (`save_post`, `confirm_post`) are split into a decide step that never writes (checks the rules, returns the changes and events) and a commit step. Preview runs decide only, with a read-only database layer. Decide works on many posts at once, for bulk previews later.
+- Permission checks return a reason and the step that unblocks a refusal, not only yes or no. `get_context` and the MCP tool list are built from the same rules.
+- Every MCP tool carries read-only and destructive hints.
+- A post-edited event records the fields that changed, before and after. Post revisions (append-only, written at milestones) hold what the client sees; approval records point at a revision.
 
 ## Publication states
 

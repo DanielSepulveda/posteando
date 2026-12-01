@@ -45,6 +45,20 @@
 - 2026-11-26: A brand can transfer to another organisation with the client's consent. An organisation leaving: 30 days read-only, then deletion, as a full deprovisioning workflow.
 - 2026-11-26: AWS KMS for token keys.
 
+## From the Payload CMS review (2026-12-01)
+
+Agreed by Daniel on 2026-12-01 after reviewing Payload's code ([review](https://claude.ai/artifact/XF6ZCDSGW7EEoiDZit92tR)). Payload is MIT licensed; we take ideas, not code.
+
+- Approval resets only on changes the client would notice: caption text, media, and which accounts a post goes to. A time change notifies the client instead. Stage, assignee, labels, internal comments and technical network settings never reset it. A typo fix after approval still resets, but re-approval is one tap with the change highlighted. A per-brand "small corrections without re-approval" option may come later, always logged and shown to the client.
+- "Approved with changes" (release 2): a client can approve on the condition of a small change ("sí, nomás cámbiale el precio"). The agency makes it, the post goes ahead without another round, and the client sees the before and after and can object within a window. The reviewer agent may flag whether the edit matches the request; a person decides.
+- Post revisions (table in release 1): an append-only snapshot of what the client sees, written at milestones (a stage move, sent for approval, approved, scheduled, published, an edit by a different actor or an agent, an accepted suggestion, a restore), about 3 to 8 per post. Approval records point at the approved revision. Diffs are computed on read; restoring writes a new revision. The draft-to-published diff feeds the copywriter's evals and the learned part of the brand brain from release 1. Client-requested changes are linked to the revision that made them, and the client sees the diff, from release 2.
+- Before publishing, a one-line check that the approved revision is still the current one. No re-check of who confirmed: a post must still go out after that person leaves.
+- Uploads: `create_upload_link` writes an upload slot (organisation, brand, actor, exact R2 key, expiry); `complete_upload` only completes that slot (release 0). Unclaimed uploads are swept, and every file is fingerprinted so the same file becomes the same asset and the team is warned about re-posting it (release 1). Resumable uploads arrive with video.
+- "What can I do" (release 1): `get_context` returns the caller's allowed actions per brand from the same permission rules the core uses, and for each refused action the reason and the step that unblocks it. The MCP lists only the tools a grant's scopes allow.
+- Commands that have a preview (`save_post`, `confirm_post`) are split into a decide step that never writes and a commit step; preview runs decide only. Bulk what-if previews on the same decide step come with bulk actions (release 4).
+- Network settings: no generic form builder until the third network; each MCP tool carries read-only and destructive hints now. Network rules are versioned data, and when a rule changes every scheduled post is checked again so the agency is warned days ahead (release 1).
+- Dropped: labels acting as folders.
+
 ## Releases
 
 - 2026-11-26: Release order 0 to 6 as in release-plan.md, two pilots (Daniel's agency and an in-house company), IG plus FB in the pilot, approval link pasted into WhatsApp in release 1, copywriter in release 1, brand brain before launch.
