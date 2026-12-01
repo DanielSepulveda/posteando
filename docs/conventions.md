@@ -57,6 +57,8 @@
 - Commands with a preview (`save_post`, `confirm_post`) are split into a decide step that never writes (checks the rules, returns the changes and events) and a commit step. Preview runs decide only, with a read-only database layer. Decide works on many posts at once, for bulk previews later.
 - Permission checks return a reason and the step that unblocks a refusal, not only yes or no. `get_context` and the MCP tool list are built from the same rules.
 - Every MCP tool carries read-only and destructive hints.
+- Every surface (HttpApi, MCP, Inngest steps, the worker, agent tool calls, WhatsApp) runs an operation through one shared runner, in this order: identify the caller; build the organisation context; check the brand is in the caller's scope; check role and policy; validate input against the operation's schema; check the request id; run the operation and its events in one transaction; map errors to the shared set; write the audit entry where the operation needs one. A surface adds only its own translation, never its own checks (agreed 2026-12-01).
+- Every operation is listed in one operation registry. A CI test walks the registry and fails when an operation has no leak test, or when an MCP tool name breaks the naming rules or repeats.
 - A post-edited event records the fields that changed, before and after. Post revisions (append-only, written at milestones) hold what the client sees; approval records point at a revision.
 
 ## Publication states
@@ -118,6 +120,8 @@ The gateway applies its own policy on top, whatever the app says: an agent-run a
 ## Request ids, events and the outbox
 
 - A state change and its domain event are written in the same transaction (the outbox). The relay delivers events and fires Postgres NOTIFY; the sweep redelivers anything stuck.
+- Delivery is at least once, so every consumer keeps an inbox of the event ids it has handled and skips repeats, in the same transaction as its own work where it writes to Postgres. A consumer with an outside effect (WhatsApp, email, a network call) records the event id before or with the send, so a redelivery cannot send twice.
+- An event a consumer keeps failing on moves, after its retries, to a dead-letter list per consumer, with the last error. Dead letters can be listed and requeued, and a new one raises an alert (agreed 2026-12-01).
 - No event sourcing: tables hold current state, the event log records what happened.
 
 ## Tooling

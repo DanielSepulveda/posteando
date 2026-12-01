@@ -58,7 +58,7 @@
 - **Tacit approval** (opt-in, off by default).
 - **An aggregator as one adapter** for small, later networks, decided per network.
 - **Electric** for specific collections, only if offline or very busy screens need it.
-- **Effect Workflow** as a long-term alternative runtime for agents.
+- **Effect Workflow** as a long-term alternative runtime for agents. Revisit, alongside workflow engines that keep per-key limits in Postgres (such as NestJS's), when the Inngest bill becomes a real share of costs (noted 2026-12-01).
 - **Temporal**, only for months-long per-brand agent workflows or runs over 1,000 steps.
 - **Solid 2** for the frontend.
 - **Redis Streams** for the agent run stream, only if chunk writes weigh on Postgres.

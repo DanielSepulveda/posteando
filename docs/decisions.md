@@ -59,6 +59,15 @@ Agreed by Daniel on 2026-12-01 after reviewing Payload's code ([review](https://
 - Network settings: no generic form builder until the third network; each MCP tool carries read-only and destructive hints now. Network rules are versioned data, and when a rule changes every scheduled post is checked again so the agency is warned days ahead (release 1).
 - Dropped: labels acting as folders.
 
+## From the NestJS review (2026-12-01)
+
+Agreed by Daniel on 2026-12-01 after comparing NestJS 12.6 with our stack ([review](https://claude.ai/artifact/LBrZjRFy5Bwxpa8aDwSJEn)).
+
+- Keep the agreed stack. NestJS is not adopted, and not combined with Effect: two ways to wire dependencies and two error models would cost more than either alone.
+- The outbox gets an inbox per consumer and dead letters (release 0). Each reaction records the event ids it handled and skips repeats, so a redelivered event never sends a WhatsApp message or email twice. An event that keeps failing moves to a dead-letter list that can be seen and requeued.
+- One operation pipeline for every surface, written in conventions.md, with an operation registry that fails CI when an operation has no leak test or an MCP tool name breaks the naming rules (release 0).
+- Noted, not decided: NestJS's workflow package keeps durable steps and per-key limits in Postgres, the main thing we pay Inngest for. Too young to rely on (0.0.5). Look again, with the parked Effect Workflow, when the Inngest bill becomes a real share of costs.
+
 ## Releases
 
 - 2026-11-26: Release order 0 to 6 as in release-plan.md, two pilots (Daniel's agency and an in-house company), IG plus FB in the pilot, approval link pasted into WhatsApp in release 1, copywriter in release 1, brand brain before launch.
